@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Merge</title>
+<style>
+:root{
+  --ink:#2b3a55;--muted:#66717f;--panel:#fbf8f1;--line:#e1dccf;--accent:#4a6fa5;--accent-ink:#ffffff;
+  --page:#f5f1e8;--chip:#ffffff;--board:#3b4a5e;--slot:#47586f;--shadow:0 10px 30px rgba(43,58,85,.14);
+}
+html[data-theme="dark"]{
+  --ink:#e6ebf2;--muted:#9aa6b8;--panel:#1a2331;--line:#2c3a50;--accent:#8fb0e3;--accent-ink:#0f1722;
+  --page:#111926;--chip:#223045;--board:#0f1722;--slot:#18222f;--shadow:0 10px 30px rgba(0,0,0,.45);
+}
+html{color-scheme:light}html[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html.embed body{background:transparent}
+.wrap{max-width:460px;margin:0 auto;padding:18px 16px 28px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.sub{margin:4px 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
+.modes{display:flex;gap:6px;margin:0 0 12px}
+.mode{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:700 13px inherit;font-family:inherit;cursor:pointer}
+.mode.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.scores{display:flex;gap:10px;margin:0 0 12px}
+.sc{flex:1;background:var(--board);color:#fff;border-radius:12px;padding:8px 12px;text-align:center}
+.sc small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#cdd7e4}
+.sc b{font-size:22px;display:block;line-height:1.2}
+.sc.best b{color:#7ee8c0}
+.boardwrap{position:relative;background:var(--board);border-radius:20px;padding:8px;box-shadow:var(--shadow)}
+.board{position:relative;width:100%;aspect-ratio:5/7;overflow:hidden;border-radius:12px;background-image:linear-gradient(var(--slot),var(--slot));background-size:0}
+.tile{position:absolute;left:0;top:0;width:20%;height:14.2857%;padding:3px;transition:transform .26s cubic-bezier(.3,.8,.3,1),opacity .22s;cursor:pointer}
+.tile i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:12%;font-style:normal;font-weight:800;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);transition:transform .15s}
+.tile.pop i{animation:pop .25s}
+.tile.shake{animation:shake .25s}
+.tile.gone{opacity:0}
+@keyframes pop{50%{transform:scale(1.18)}}
+@keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
+.tools{display:flex;gap:10px;margin-top:14px;align-items:center;justify-content:center}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:700 14px inherit;font-family:inherit;cursor:pointer;position:relative}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;border-radius:10px;background:#f08a3c;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.over{position:absolute;inset:0;border-radius:20px;background:rgba(15,23,34,.7);display:none;align-items:center;justify-content:center;z-index:5}
+.over.on{display:flex}
+.over div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 24px;text-align:center;max-width:260px}
+.over h2{margin:0 0 4px;font-size:21px}.over p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.how{margin:14px 2px 0;color:var(--muted);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Number Merge</h1>
+  <p class="sub">Join matching numbers to build bigger ones. Every merge adds up to a clean double: 2 + 2 = 4, 4 + 4 = 8.</p>
+  <div class="modes" id="modes"><button class="mode" data-m="easy">Easy</button><button class="mode on" data-m="medium">Medium</button><button class="mode" data-m="hard">Hard</button></div>
+  <div class="scores"><div class="sc"><small id="modeLbl">Medium mode</small><b id="score">0</b></div><div class="sc best"><small>All time</small><b id="best">0</b></div></div>
+  <div class="boardwrap">
+    <div class="board" id="board"></div>
+    <div class="over" id="over"><div><h2>No more merges</h2><p id="overTxt">Score 0</p><button class="btn pri" id="again">Play again</button></div></div>
+  </div>
+  <div class="tools">
+    <button class="btn" id="undo">Undo<span class="badge" id="ub">2</span></button>
+    <button class="btn" id="restart">New game</button>
+  </div>
+  <p class="how">Tap a number that touches the same number. The whole matching group merges into the tile you tapped, and the rest of the board drops down.</p>
+</div>
+<script>
+(function(){
+  var COLS=5,ROWS=7;
+  var COLORS={2:['#f4705f','#2b2230'],4:['#7dc65a','#1f2f22'],8:['#5b8bd9','#10223f'],16:['#22bcd3','#0b2b33'],32:['#a3dba0','#1d3a23'],64:['#f5b82e','#3d2b05'],128:['#a85c3e','#fff3ea'],256:['#8b6fd1','#ffffff'],512:['#d44360','#ffffff'],1024:['#2f9e8f','#ffffff'],2048:['#e8a33d','#2b1c05'],4096:['#3b4a5e','#ffffff']};
+  var BASE={easy:8,medium:32,hard:128};
+  var boardEl=document.getElementById('board'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),
+      overEl=document.getElementById('over'),ub=document.getElementById('ub'),undoBtn=document.getElementById('undo');
+  function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
+  function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  var mode=lsGet('sm_nm_mode','medium'),tiles=[],els={},nextId=1,score=0,undos=2,hist=[],busy=false,maxTile=2;
+  function rnd(n){return Math.floor(Math.random()*n)}
+  function randVal(){
+    var cap=Math.max(BASE[mode],Math.min(256,maxTile/8)),vals=[];
+    for(var v=2;v<=cap;v*=2)vals.push(v);
+    // lower numbers are more likely
+    var w=vals.map(function(_,i){return vals.length-i}),sum=w.reduce(function(a,b){return a+b},0),r=Math.random()*sum;
+    for(var i=0;i<vals.length;i++){r-=w[i];if(r<0)return vals[i]}return 2;
+  }
+  function grid(){var g=[];for(var r=0;r<ROWS;r++)g.push(new Array(COLS).fill(null));tiles.forEach(function(t){g[t.r][t.c]=t});return g}
+  function hasMove(){var g=grid();for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){var t=g[r][c];if(!t)continue;
+    if(c<COLS-1&&g[r][c+1]&&g[r][c+1].v===t.v)return true;if(r<ROWS-1&&g[r+1][c]&&g[r+1][c].v===t.v)return true}return false}
+  function group(t){
+    var g=grid(),seen={},out=[t],q=[t];seen[t.id]=1;
+    while(q.length){var a=q.shift();[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var r=a.r+d[0],c=a.c+d[1];
+      if(r<0||c<0||r>=ROWS||c>=COLS)return;var b=g[r][c];if(b&&!seen[b.id]&&b.v===t.v){seen[b.id]=1;out.push(b);q.push(b)}})}
+    return out;
+  }
+  function style(el,v){var c=COLORS[v]||COLORS[4096];var i=el.firstChild;i.style.background=c[0];i.style.color=c[1];i.textContent=v;
+    i.style.fontSize=(v>=1024?'clamp(14px,4.6vw,22px)':v>=128?'clamp(16px,5.4vw,26px)':'clamp(18px,6.4vw,32px)')}
+  function setT(el,r,c){el.style.transform='translate('+(c*100)+'%,'+(r*100)+'%)'}
+  function mk(t,fromR){
+    var el=document.createElement('div');el.className='tile';el.innerHTML='<i></i>';style(el,t.v);
+    setT(el,fromR==null?t.r:fromR,t.c);if(fromR!=null){el.style.opacity='0'}
+    el.addEventListener('click',function(){tap(t.id)});boardEl.appendChild(el);els[t.id]=el;
+    if(fromR!=null){void el.offsetWidth;el.style.opacity='';setT(el,t.r,t.c)}
+    return el;
+  }
+  function renderAll(){
+    Object.keys(els).forEach(function(k){els[k].remove()});els={};tiles.forEach(function(t){mk(t)});upd();
+  }
+  function upd(){
+    scoreEl.textContent=score;var b=lsGet('sm_nm_best_'+mode,0);if(score>b){b=score;lsSet('sm_nm_best_'+mode,b)}bestEl.textContent=b;
+    ub.textContent=undos;undoBtn.disabled=!undos||!hist.length||busy;
+    document.getElementById('modeLbl').textContent=mode.charAt(0).toUpperCase()+mode.slice(1)+' mode';
+    Array.prototype.forEach.call(document.querySelectorAll('.mode'),function(m){m.classList.toggle('on',m.dataset.m===mode)});
+  }
+  function newGame(){
+    overEl.classList.remove('on');score=0;undos=2;hist=[];busy=false;maxTile=2;tiles=[];nextId=1;
+    do{tiles=[];for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)tiles.push({id:nextId++,v:randVal(),r:r,c:c})}while(!hasMove());
+    renderAll();
+  }
+  function tap(id){
+    if(busy)return;var t=tiles.filter(function(x){return x.id===id})[0];if(!t)return;
+    var grp=group(t);
+    if(grp.length<2){var e=els[id];e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');return}
+    hist.push({tiles:JSON.parse(JSON.stringify(tiles)),score:score,maxTile:maxTile,nextId:nextId});if(hist.length>1)hist=hist.slice(-1);
+    busy=true;
+    var m=Math.floor(Math.log(grp.length)/Math.LN2),take=Math.pow(2,m),merged=grp.slice(0,take),gone=merged.slice(1);
+    var nv=t.v*take;
+    gone.forEach(function(g){var el=els[g.id];setT(el,t.r,t.c);el.classList.add('gone');setTimeout(function(){el.remove()},260);delete els[g.id]});
+    tiles=tiles.filter(function(x){return gone.indexOf(x)<0});
+    t.v=nv;score+=nv;if(nv>maxTile)maxTile=nv;
+    var te=els[t.id];style(te,nv);te.classList.remove('pop');void te.offsetWidth;te.classList.add('pop');
+    setTimeout(function(){drop()},230);
+  }
+  function drop(){
+    var spawn=[];
+    for(var c=0;c<COLS;c++){
+      var col=tiles.filter(function(x){return x.c===c}).sort(function(a,b){return b.r-a.r});
+      col.forEach(function(t,i){t.r=ROWS-1-i});
+      var miss=ROWS-col.length;
+      for(var k=0;k<miss;k++){var nt={id:nextId++,v:randVal(),r:miss-1-k,c:c};tiles.push(nt);spawn.push({t:nt,from:-1-k})}
+    }
+    tiles.forEach(function(t){var el=els[t.id];if(el)setT(el,t.r,t.c)});
+    spawn.forEach(function(s){mk(s.t,s.from)});
+    setTimeout(function(){busy=false;upd();if(!hasMove())finish()},300);
+  }
+  function finish(){document.getElementById('overTxt').textContent='Score '+score+' · Best tile '+maxTile;overEl.classList.add('on')}
+  undoBtn.onclick=function(){
+    if(busy||!undos||!hist.length)return;var h=hist.pop();tiles=h.tiles;score=h.score;maxTile=h.maxTile;nextId=Math.max(nextId,h.nextId);undos--;renderAll();
+  };
+  document.getElementById('restart').onclick=newGame;
+  document.getElementById('again').onclick=newGame;
+  document.getElementById('modes').addEventListener('click',function(e){var m=e.target.dataset&&e.target.dataset.m;if(!m||m===mode)return;mode=m;lsSet('sm_nm_mode',m);newGame()});
+  newGame();
+})();
+</script>
+<script>
+/* StressMitra embed support: ?embed=1&theme=light|dark, live theme updates and height reporting */
+(function(){
+  var q=new URLSearchParams(location.search),root=document.documentElement;
+  if(q.get('embed')==='1')root.classList.add('embed');
+  function setTheme(t){if(t==='dark'||t==='light')root.setAttribute('data-theme',t)}
+  if(q.get('theme'))setTheme(q.get('theme'));else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
+  addEventListener('message',function(e){if(e.data&&e.data.type==='sm-theme')setTheme(e.data.theme)});
+  function report(){if(parent===window)return;var h=Math.ceil(document.body.getBoundingClientRect().height);parent.postMessage({type:'sm-height',h:h},'*')}
+  if(parent!==window){if(window.ResizeObserver)new ResizeObserver(report).observe(document.body);addEventListener('load',report);setTimeout(report,300)}
+})();
+</script>
+</body>
+</html>

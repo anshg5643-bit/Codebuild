@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitra Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a calm sky band over a two-column farm: garden and pasture on the left, barn market and shop on the right. */
+  --linen:#F4EFE4; --paper:#FBF8F1; --ink:#2B3A55; --ink2:#5B6B85; --blue:#4A6FA5; --sky:#D9E6F2;
+  --leaf:#4F7F5C; --soil:#B08662; --soil2:#9A7350; --gold:#C79A4B; --line:#DDD5C4; --red:#D9473B;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif; --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--linen);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sky{background:linear-gradient(var(--sky),#E9F0F5);position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.sun{position:absolute;left:58%;top:20px;width:54px;height:54px;border-radius:50%;background:#F2D58A;box-shadow:0 0 0 14px rgba(242,213,138,.35)}
+.cloud{position:absolute;height:22px;border-radius:22px;background:#fff;opacity:.85;animation:drift 70s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:26px;height:26px;left:12px;top:-12px}.cloud::after{width:32px;height:32px;left:34px;top:-16px}
+.c1{width:80px;top:30px;left:-100px}.c2{width:64px;top:74px;left:-100px;animation-duration:95s;animation-delay:-40s}
+@keyframes drift{to{transform:translateX(calc(100vw + 260px))}}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.head{position:relative;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;padding:26px 0 18px}
+h1{font:600 clamp(30px,5vw,44px)/1 var(--display);margin:0;letter-spacing:.2px}
+.tag{margin:6px 0 0;color:var(--ink2);max-width:36ch}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px 14px;min-width:120px}
+.stat small{display:block;color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.stat b{font:600 22px/1.2 var(--display);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.meter{height:5px;background:var(--line);border-radius:5px;margin-top:4px;overflow:hidden}.meter u{display:block;height:100%;background:var(--leaf);width:0;transition:width .4s}
+.coin{width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 3px #E3BE72;flex:none}
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding-top:20px;padding-bottom:70px;align-items:start}
+@media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px}
+h2{font:600 20px/1.2 var(--display);margin:0 0 4px}.sub{margin:0 0 12px;color:var(--ink2);font-size:14px}
+.seeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.seed{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 4px 8px;text-align:center;line-height:1.2}
+.seed svg{width:44px;height:44px;background:var(--soil);border-radius:10px;display:block;margin:0 auto 4px}
+.seed b{display:block;font-size:13px}.seed span{font-size:12px;color:var(--ink2);display:flex;gap:4px;align-items:center;justify-content:center}
+.seed .coin{width:11px;height:11px;box-shadow:inset 0 0 0 2px #E3BE72}
+.seed.sel{border-color:var(--blue);background:#EEF3FA}
+.seed.locked{opacity:.55}.seed.poor span{color:var(--red)}
+.field{background:#8FB28F;border-radius:18px;padding:12px;border:1px solid #7FA487}
+.plots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media(max-width:520px){.plots{grid-template-columns:repeat(4,1fr)}}
+.plot{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--soil);box-shadow:inset 0 -4px 0 var(--soil2);padding:0;overflow:hidden}
+.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.plot.empty{background:var(--soil2);opacity:.9}.plot.empty:hover{opacity:1;background:var(--soil)}
+.plus{position:absolute;inset:0;display:grid;place-items:center;font:600 24px var(--display);color:rgba(255,255,255,.55)}
+.plot .bar{position:absolute;left:8px;right:8px;bottom:6px;height:5px;border-radius:5px;background:rgba(0,0,0,.2);overflow:hidden}
+.plot .bar u,.an .bar u{display:block;height:100%;width:0;background:#fff;border-radius:5px}
+.plot.ready .bar{display:none}
+.plot.ready{box-shadow:inset 0 -4px 0 var(--soil2),0 0 0 3px var(--gold);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.drop{position:absolute;right:6px;top:6px;width:11px;height:14px;background:var(--blue);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 0 2px #fff}
+.hint{font-size:13px;color:var(--ink2);margin:10px 2px 0}
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.an{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 8px;text-align:center;position:relative}
+.an svg{width:96px;height:72px;display:block;margin:0 auto}.an.hen svg{width:72px}
+.an b{display:block;font:600 16px var(--display)}.an .st{display:block;font-size:13px;color:var(--ink2);min-height:20px}
+.an .bar{display:block;height:5px;border-radius:5px;background:var(--line);margin:6px 10px 0;overflow:hidden}.an .bar u{background:var(--leaf)}
+.an.ready{border-color:var(--gold);background:#FFF9EA;animation:bob 1.8s ease-in-out infinite}.an.ready .st{color:#8A6A1F;font-weight:700}
+.an.hungry .st{color:#9A4A3A}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}.row .n{flex:1;font-weight:600}.row .q{color:var(--ink2);font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.btn{border:1.5px solid var(--blue);background:var(--blue);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn .coin{width:12px;height:12px;box-shadow:inset 0 0 0 2px #E3BE72}
+.sellall{margin-top:10px;width:100%;justify-content:center}
+#breath{text-align:center}
+.orb{width:86px;height:86px;border-radius:50%;margin:8px auto 6px;background:radial-gradient(circle,#CFE0EE,#9DB9D8);transform:scale(.62)}
+#breath.on .orb{animation:orb 8s ease-in-out infinite}
+@keyframes orb{0%,100%{transform:scale(.62)}50%{transform:scale(1)}}
+#breathTxt{min-height:22px;font-weight:700;color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100vw - 32px);font-weight:600;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--ink2);font-size:13px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- StressMitra dark theme (used when embedded in dark mode) ---- */
+html[data-theme="dark"]{--linen:#131a22;--paper:#1c2530;--ink:#e6e3da;--ink2:#a3adb9;--blue:#7fa6d6;--sky:#1a2840;--leaf:#7fbf8c;--soil:#8a6a4e;--soil2:#745a42;--gold:#d2ad6e;--line:#2c3a4a;--red:#e07a70;color-scheme:dark}
+html[data-theme="dark"] .sky{background:linear-gradient(#17243a,#243650);border-bottom-color:var(--line)}
+html[data-theme="dark"] .sun{background:#E8E1C8;box-shadow:0 0 0 14px rgba(232,225,200,.16)}
+html[data-theme="dark"] .cloud,html[data-theme="dark"] .cloud::before,html[data-theme="dark"] .cloud::after{background:#c9d4e4}
+html[data-theme="dark"] .cloud{opacity:.16}
+html[data-theme="dark"] .seed,html[data-theme="dark"] .an{background:#222d3a}
+html[data-theme="dark"] .seed.sel{background:#1f3350;border-color:var(--blue)}
+html[data-theme="dark"] .field{background:#2f4a3a;border-color:#3d5a49}
+html[data-theme="dark"] .an.ready{background:#3a3321}
+html[data-theme="dark"] .an.ready .st{color:#e2c27a}
+html[data-theme="dark"] .an.hungry .st{color:#e09a88}
+html[data-theme="dark"] .orb{background:radial-gradient(circle,#4a6d99,#2a4466)}
+html[data-theme="dark"] .toast{background:#e6e3da;color:#131a22}
+html[data-theme="dark"] .btn{color:#0f1722}
+html[data-theme="dark"] .btn.ghost{color:var(--blue)}
+html[data-theme="dark"] .meter,html[data-theme="dark"] .an .bar{background:#2c3a4a}
+html[data-theme="dark"] .plot .bar{background:rgba(0,0,0,.35)}
+html.embed body{background:transparent}
+</style>
+</head>
+<body>
+<header class="sky">
+  <div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="wrap head">
+    <div>
+      <h1>Mitra Garden</h1>
+      <p class="tag">No timers to beat. Plant, water, harvest and look after your animals at your own pace.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Coins</small><b><span class="coin"></span><span id="coins">0</span></b></div>
+      <div class="stat"><small>Garden level</small><b id="lvl">1</b><div class="meter"><u id="lvlbar"></u></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="col">
+    <section class="card" aria-labelledby="hSeeds">
+      <h2 id="hSeeds">Seeds</h2>
+      <p class="sub">Pick a seed, then tap an empty plot to plant it.</p>
+      <div class="seeds" id="seeds"></div>
+    </section>
+
+    <section class="card" aria-labelledby="hGarden">
+      <h2 id="hGarden">Your garden</h2>
+      <p class="sub">Tap a growing plant to water it. Tap a glowing one to harvest.</p>
+      <div class="field"><div class="plots" id="plots"></div></div>
+      <p class="hint">Plants keep growing while you are away, so come back to a full harvest.</p>
+    </section>
+
+    <section class="card" aria-labelledby="hPasture">
+      <h2 id="hPasture">Barn and coop</h2>
+      <p class="sub">Feed your animals a crop from the barn. When they are ready, tap to collect milk or eggs.</p>
+      <div class="animals" id="animals"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" aria-labelledby="hBarn">
+      <h2 id="hBarn">Barn market</h2>
+      <p class="sub">Sell what you grow and collect for coins.</p>
+      <div id="market"></div>
+      <button class="btn sellall" id="sellAll" type="button">Sell everything</button>
+    </section>
+
+    <section class="card" aria-labelledby="hShop">
+      <h2 id="hShop">Animal shop</h2>
+      <div id="shop"></div>
+    </section>
+
+    <section class="card" id="breath" aria-labelledby="hBreath">
+      <h2 id="hBreath">A calm moment</h2>
+      <p class="sub">Three slow breaths with the garden. Finish them for a gift of 10 coins.</p>
+      <div class="orb" aria-hidden="true"></div>
+      <div id="breathTxt" role="status" aria-live="polite"></div>
+      <button class="btn ghost" id="breathBtn" type="button">Start breathing</button>
+    </section>
+
+    <div class="foot"><span>Progress saves in this browser.</span><button class="btn ghost" id="reset" type="button">New garden</button></div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s), now=()=>Date.now();
+const G1='#6FA27A',G2='#4F7F5C',G3='#85B58C',INK='#2B3A55';
+const L=(x,y,r,a,f=G1)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r*.42).toFixed(1)}" transform="rotate(${a} ${x} ${y})" fill="${f}"/>`;
+const sprout=()=>L(27,50,6,-35)+L(37,50,6,35,G2)+`<rect x="31" y="48" width="2" height="7" fill="${G2}"/>`;
+const stalk=(x,h,c,head)=>`<path d="M${x} 56 Q${x-1} ${56-h/2} ${x+2} ${56-h}" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`+(head?`<ellipse cx="${x+2}" cy="${56-h-4}" rx="3" ry="7" fill="#E3B84F" stroke="#C99A2E" stroke-width=".8"/>`:'');
+const ART={
+  carrot:s=>s===0?sprout():s===1?L(26,46,8,-55)+L(38,46,8,55,G2)+L(32,42,8,-15)+L(32,42,8,15,G3):
+    (s===3?'<path d="M25 48 Q32 44 39 48 L32 63 Z" fill="#E8913E"/><path d="M28 51h5M30 56h4" stroke="#C97524" stroke-width="1.2" stroke-linecap="round"/>':'')+L(24,44,10,-60)+L(40,44,10,60,G2)+L(32,38,10,-20)+L(32,38,10,20,G3),
+  wheat:s=>{if(s===0)return sprout();const h=[0,16,28,32][s],c=s===3?'#C99A2E':G2;return [20,27,34,41].map((x,i)=>stalk(x+(i%2?1:0),h-(i%2?4:0),c,s===3)).join('')},
+  tomato:s=>{if(s===0)return sprout();const t=s===1?44:20,a=s===1?48:32,b=s===1?54:44;let o=`<rect x="31" y="${t}" width="2.4" height="${56-t}" fill="${G2}"/>`+L(24,a,9,-30)+L(40,a,9,30,G2)+L(25,b,9,-20,G3)+L(39,b,9,20);
+    if(s===3)o+=[[24,48],[41,46],[33,36]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#D9473B"/><path d="M${x-3} ${y-5}h6" stroke="${G2}" stroke-width="2" stroke-linecap="round"/>`).join('');return o},
+  strawberry:s=>{if(s===0)return sprout();const r=s===1?7:10;let o=L(22,52,r,-20)+L(42,52,r,20,G2)+L(32,48,r+1,0,G3)+(s>1?L(26,42,r,-35)+L(38,42,r,35,G2):'');
+    if(s===3)o+=[[22,54],[40,56],[31,50],[26,44]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4.5" ry="5.5" fill="#D6455D"/><circle cx="${x-1}" cy="${y}" r=".9" fill="#FFE3E8"/><circle cx="${x+1.5}" cy="${y+2}" r=".9" fill="#FFE3E8"/>`).join('');return o},
+  pumpkin:s=>{if(s===0)return sprout();let o=L(20,50,s===1?8:11,-25)+L(44,50,s===1?8:11,25,G2)+(s>1?L(32,38,10,0,G3):'');
+    if(s===3)o=L(18,46,10,-25)+L(46,46,10,25,G2)+`<ellipse cx="32" cy="48" rx="17" ry="12" fill="#E9893B" stroke="#C86F25" stroke-width="1.4"/><path d="M26 38q-4 10 0 20M32 36v24M38 38q4 10 0 20" stroke="#C86F25" stroke-width="1.2" fill="none"/><rect x="30" y="31" width="4" height="7" rx="1.5" fill="#6B8A4B"/>`;return o},
+  apple:s=>{if(s===0)return sprout();const y=s===1?34:28;let o=`<rect x="29" y="${y}" width="6" height="${58-y}" rx="2" fill="#8A6444"/>`;
+    o+=s===1?`<circle cx="32" cy="26" r="11" fill="${G1}"/>`:`<circle cx="23" cy="26" r="11" fill="${G2}"/><circle cx="41" cy="26" r="11" fill="${G2}"/><circle cx="32" cy="17" r="12" fill="${G1}"/>`;
+    if(s===3)o+=[[22,28],[41,29],[31,16],[33,32],[27,20],[39,21]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#D9473B"/>`).join('');return o}
+};
+const svg=(inner,vb='0 0 64 64')=>`<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
+const COW=`<svg viewBox="0 0 96 72" aria-hidden="true"><ellipse cx="50" cy="69" rx="32" ry="3" fill="rgba(0,0,0,.08)"/><path d="M78 32q12 2 10 16" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>${[28,40,62,72].map(x=>`<rect x="${x}" y="44" width="8" height="21" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/>`).join('')}<rect x="20" y="22" width="60" height="30" rx="15" fill="#fff" stroke="${INK}" stroke-width="2"/><ellipse cx="52" cy="32" rx="9" ry="6" fill="${INK}"/><ellipse cx="69" cy="43" rx="6" ry="5" fill="${INK}"/><ellipse cx="18" cy="32" rx="14" ry="12" fill="#fff" stroke="${INK}" stroke-width="2"/><ellipse cx="6" cy="25" rx="5" ry="3" fill="#F2B8B0" stroke="${INK}" stroke-width="1.5" transform="rotate(-30 6 25)"/><path d="M12 22q-3-8 3-10M24 22q3-8-3-10" stroke="${'#C79A4B'}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="12" cy="38" rx="8" ry="6" fill="#F2B8B0"/><circle cx="9" cy="38" r="1.2" fill="${INK}"/><circle cx="14" cy="38" r="1.2" fill="${INK}"/><circle cx="18" cy="29" r="2" fill="${INK}"/></svg>`;
+const HEN=`<svg viewBox="0 0 72 72" aria-hidden="true"><ellipse cx="38" cy="69" rx="22" ry="2.5" fill="rgba(0,0,0,.08)"/><path d="M32 54v11M42 54v11M27 66h9M37 66h9" stroke="#E08A3C" stroke-width="2.5" stroke-linecap="round"/><path d="M58 38q11-8 8-18-9 3-13 11Z" fill="#FFF8EA" stroke="${INK}" stroke-width="2"/><ellipse cx="38" cy="43" rx="22" ry="17" fill="#FFF8EA" stroke="${INK}" stroke-width="2"/><path d="M30 41q10-6 18 2-6 10-18-2Z" fill="#F1E3C6" stroke="${INK}" stroke-width="1.5"/><circle cx="22" cy="27" r="10" fill="#FFF8EA" stroke="${INK}" stroke-width="2"/><path d="M17 19q2-7 5-2 3-6 5 0-2 4-10 2Z" fill="#D9473B"/><path d="M12 27l-7 3 7 3Z" fill="#E9A23B"/><ellipse cx="15" cy="36" rx="2.5" ry="3.5" fill="#D9473B"/><circle cx="20" cy="25" r="1.8" fill="${INK}"/></svg>`;
+
+const CROPS={
+  carrot:{n:'Carrot',cost:4,time:20,lvl:1}, wheat:{n:'Wheat',cost:3,time:15,lvl:1},
+  tomato:{n:'Tomato',cost:8,time:35,lvl:2}, strawberry:{n:'Strawberry',cost:12,time:45,lvl:3},
+  pumpkin:{n:'Pumpkin',cost:18,time:70,lvl:4}, apple:{n:'Apple tree',cost:40,time:120,lvl:5,regrow:50,yield:2}
+};
+const GOODS={carrot:['Carrot',9],wheat:['Wheat',6],tomato:['Tomato',18],strawberry:['Strawberry',28],pumpkin:['Pumpkin',50],apple:['Apple',35],milk:['Milk',22],egg:['Egg',10]};
+const ANIMALS={
+  cow:{n:'Cow',cost:120,time:40,feed:'carrot',prod:'milk',max:3,names:['Gauri','Lakshmi','Champa'],art:COW},
+  hen:{n:'Hen',cost:35,time:25,feed:'wheat',prod:'egg',max:4,names:['Moti','Rani','Chhoti','Pinky'],art:HEN}
+};
+const KEY='mitra-garden-v1';
+let st, plotEls=[], animalEls=[], tt;
+
+const fresh=()=>({coins:30,harvests:0,inv:{carrot:3,wheat:3},plots:Array(24).fill(null),
+  animals:[{t:'cow',name:'Gauri',s:'hungry',at:0,dur:0},{t:'hen',name:'Moti',s:'hungry',at:0,dur:0}],seed:'carrot'});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return d&&Array.isArray(d.plots)&&d.plots.length===24&&Array.isArray(d.animals)?d:null}catch(e){return null}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
+const lvl=()=>Math.min(6,1+Math.floor(st.harvests/6));
+const frac=p=>Math.min(1,(now()-p.at)/p.dur);
+const stageOf=p=>{const f=frac(p);return f>=1?3:f<.34?0:f<.67?1:2};
+const aReady=a=>a.s==='making'&&now()>=a.at+a.dur;
+const lc=s=>s.toLowerCase();
+
+function plotTap(i){
+  const p=st.plots[i];
+  if(!p){
+    const c=st.seed,d=CROPS[c];
+    if(lvl()<d.lvl)return toast(`${d.n} unlocks at garden level ${d.lvl}`);
+    if(st.coins<d.cost)return toast(`You need ${d.cost} coins for ${lc(d.n)} seeds`);
+    st.coins-=d.cost;st.plots[i]={c,at:now(),dur:d.time*1000,base:d.time*1000,wet:false};
+  }else if(frac(p)>=1){
+    const d=CROPS[p.c],n=d.yield||1,before=lvl();
+    st.inv[p.c]=(st.inv[p.c]||0)+n;st.harvests++;
+    if(d.regrow){p.at=now();p.dur=p.base=d.regrow*1000;p.wet=false}else st.plots[i]=null;
+    toast(`Harvested ${n} ${lc(GOODS[p.c][0])}${n>1?'s':''}`);
+    if(lvl()>before){const u=Object.values(CROPS).filter(c=>c.lvl===lvl()).map(c=>lc(c.n));toast(`Garden level ${lvl()}${u.length?'. New seeds: '+u.join(', '):''}`)}
+  }else if(!p.wet){
+    p.wet=true;p.dur=Math.max(1000,p.dur-p.base*.25);toast('Watered. It will grow a little faster.');
+  }else toast('Already watered. Give it a little time.');
+  changed();
+}
+function animalTap(i){
+  const a=st.animals[i],sp=ANIMALS[a.t];
+  if(aReady(a)){st.inv[sp.prod]=(st.inv[sp.prod]||0)+1;a.s='hungry';toast(`${a.name} gave you ${sp.prod}`)}
+  else if(a.s==='hungry'){
+    if((st.inv[sp.feed]||0)>0){st.inv[sp.feed]--;a.s='making';a.at=now();a.dur=sp.time*1000;toast(`${a.name} is happily eating`)}
+    else toast(`${a.name} would like a ${sp.feed}. Grow one first.`);
+  }else toast(`${a.name} needs a little more time`);
+  changed();
+}
+function sell(k){const q=st.inv[k]||0;if(!q)return;const g=q*GOODS[k][1];st.coins+=g;st.inv[k]=0;toast(`Sold ${q} ${lc(GOODS[k][0])} for ${g} coins`);changed()}
+function sellAll(){let g=0;for(const k in GOODS){g+=(st.inv[k]||0)*GOODS[k][1];st.inv[k]=0}if(!g)return toast('Nothing to sell yet');st.coins+=g;toast(`Sold everything for ${g} coins`);changed()}
+function buy(t){const sp=ANIMALS[t],have=st.animals.filter(a=>a.t===t).length;
+  if(have>=sp.max)return;if(st.coins<sp.cost)return toast(`You need ${sp.cost} coins`);
+  st.coins-=sp.cost;st.animals.push({t,name:sp.names[have]||sp.n,s:'hungry',at:0,dur:0});buildAnimals();toast(`${sp.names[have]||sp.n} joined your farm`);changed()}
+
+function buildSeeds(){
+  $('#seeds').innerHTML=Object.entries(CROPS).map(([k,d])=>`<button class="seed" type="button" data-k="${k}">${svg(ART[k](3))}<b>${d.n}</b><span><i class="coin"></i>${d.cost} · ${d.time}s</span></button>`).join('');
+  $('#seeds').onclick=e=>{const b=e.target.closest('.seed');if(!b)return;const d=CROPS[b.dataset.k];
+    if(lvl()<d.lvl)return toast(`${d.n} unlocks at garden level ${d.lvl}`);st.seed=b.dataset.k;changed()};
+}
+function buildPlots(){
+  $('#plots').innerHTML=Array.from({length:24},(_,i)=>`<button class="plot empty" type="button" data-i="${i}"></button>`).join('');
+  plotEls=[...document.querySelectorAll('.plot')];
+  $('#plots').onclick=e=>{const b=e.target.closest('.plot');if(b)plotTap(+b.dataset.i)};
+}
+function buildAnimals(){
+  $('#animals').innerHTML=st.animals.map((a,i)=>`<button class="an ${a.t}" type="button" data-i="${i}">${ANIMALS[a.t].art}<b>${a.name}</b><span class="st"></span><i class="bar"><u></u></i></button>`).join('');
+  animalEls=[...document.querySelectorAll('.an')];
+  $('#animals').onclick=e=>{const b=e.target.closest('.an');if(b)animalTap(+b.dataset.i)};
+}
+function buildMarket(){
+  $('#market').innerHTML=Object.entries(GOODS).map(([k,[n,p]])=>`<div class="row"><span class="n">${n}</span><span class="q" data-q="${k}">0</span><button class="btn ghost" type="button" data-s="${k}"><i class="coin"></i>${p} each</button></div>`).join('');
+  $('#market').onclick=e=>{const b=e.target.closest('[data-s]');if(b)sell(b.dataset.s)};
+  $('#sellAll').onclick=sellAll;
+}
+function buildShop(){
+  $('#shop').innerHTML=Object.entries(ANIMALS).map(([t,sp])=>`<div class="row"><span class="n">${sp.n}<br><small style="font-weight:400;color:var(--ink2)">Eats ${GOODS[sp.feed][0].toLowerCase()}, gives ${sp.prod}</small></span><button class="btn" type="button" data-b="${t}"><i class="coin"></i><span>${sp.cost}</span></button></div>`).join('');
+  $('#shop').onclick=e=>{const b=e.target.closest('[data-b]');if(b)buy(b.dataset.b)};
+}
+
+function updPlots(){
+  st.plots.forEach((p,i)=>{
+    const el=plotEls[i],stg=p?stageOf(p):-1,sig=p?`${p.c}${stg}${p.wet?'w':''}`:'e';
+    if(el._sig!==sig){el._sig=sig;
+      el.innerHTML=p?svg(ART[p.c](stg))+(p.wet?'<span class="drop"></span>':'')+'<i class="bar"><u></u></i>':'<span class="plus">+</span>';
+      el.className='plot'+(!p?' empty':stg===3?' ready':'');}
+    el.setAttribute('aria-label',!p?`Empty plot ${i+1}. Plant ${CROPS[st.seed].n}`:`${CROPS[p.c].n}, ${stg===3?'ready to harvest':'growing'}`);
+    if(p){const u=el.querySelector('u');if(u)u.style.width=(frac(p)*100)+'%'}
+  });
+}
+function updAnimals(){
+  st.animals.forEach((a,i)=>{
+    const el=animalEls[i];if(!el)return;const sp=ANIMALS[a.t],rd=aReady(a);
+    el.classList.toggle('ready',rd);el.classList.toggle('hungry',a.s==='hungry');
+    el.querySelector('.st').textContent=rd?`Collect ${sp.prod}`:a.s==='hungry'?`Hungry · feed a ${GOODS[sp.feed][0].toLowerCase()}`:`Making ${sp.prod}…`;
+    el.querySelector('u').style.width=a.s==='making'?Math.min(100,(now()-a.at)/a.dur*100)+'%':'0%';
+  });
+}
+function updUI(){
+  $('#coins').textContent=st.coins;$('#lvl').textContent=lvl()+(lvl()===6?' (max)':'');
+  $('#lvlbar').style.width=(lvl()===6?100:(st.harvests%6)/6*100)+'%';
+  document.querySelectorAll('.seed').forEach(b=>{const d=CROPS[b.dataset.k];
+    b.classList.toggle('sel',st.seed===b.dataset.k);b.classList.toggle('locked',lvl()<d.lvl);b.classList.toggle('poor',lvl()>=d.lvl&&st.coins<d.cost);
+    b.querySelector('b').textContent=lvl()<d.lvl?`${d.n} · Lvl ${d.lvl}`:d.n;b.setAttribute('aria-pressed',st.seed===b.dataset.k)});
+  document.querySelectorAll('[data-q]').forEach(s=>{const k=s.dataset.q,q=st.inv[k]||0;s.textContent=q;s.parentElement.querySelector('button').disabled=!q});
+  document.querySelectorAll('[data-b]').forEach(b=>{const t=b.dataset.b,sp=ANIMALS[t],have=st.animals.filter(a=>a.t===t).length;
+    b.disabled=have>=sp.max||st.coins<sp.cost;b.lastElementChild.textContent=have>=sp.max?'Full':sp.cost});
+}
+function changed(){save();updUI();updPlots();updAnimals()}
+
+let br=null;
+function endBreath(){clearInterval(br);br=null;$('#breath').classList.remove('on');$('#breathBtn').textContent='Start breathing';$('#breathTxt').textContent=''}
+$('#breathBtn').onclick=()=>{
+  if(br)return endBreath();
+  let k=0;$('#breath').classList.add('on');$('#breathBtn').textContent='Stop';$('#breathTxt').textContent='Breathe in…';
+  br=setInterval(()=>{k++;
+    if(k>=6){endBreath();st.coins+=10;toast('Nicely done. A gift of 10 coins.');changed();return}
+    $('#breathTxt').textContent=k%2?'Breathe out…':'Breathe in…'},4000);
+};
+let rc=null;
+$('#reset').onclick=e=>{
+  if(!rc){e.target.textContent='Tap again to confirm';rc=setTimeout(()=>{rc=null;$('#reset').textContent='New garden'},3000);return}
+  clearTimeout(rc);rc=null;e.target.textContent='New garden';st=fresh();buildAnimals();changed();toast('A fresh garden is ready');
+};
+
+function start(d){
+  st=d&&d.plots?d:(load()||fresh());
+  buildSeeds();buildPlots();buildAnimals();buildMarket();buildShop();changed();
+  setInterval(()=>{updPlots();updAnimals()},500);
+  setInterval(save,8000);
+  window.claude?.hot?.snapshot?.(()=>st);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script>
+/* StressMitra embed support: ?embed=1&theme=light|dark, live theme updates and height reporting */
+(function(){
+  var q=new URLSearchParams(location.search),root=document.documentElement;
+  if(q.get('embed')==='1')root.classList.add('embed');
+  function setTheme(t){if(t==='dark'||t==='light')root.setAttribute('data-theme',t)}
+  setTheme(q.get('theme'));
+  addEventListener('message',function(e){if(e.data&&e.data.type==='sm-theme')setTheme(e.data.theme)});
+  function report(){if(parent===window)return;var h=Math.ceil(document.body.getBoundingClientRect().height);parent.postMessage({type:'sm-height',h:h},'*')}
+  if(parent!==window){if(window.ResizeObserver)new ResizeObserver(report).observe(document.body);addEventListener('load',report);setTimeout(report,300)}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zen Sand Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a dark slate room with one lit sand tray as the hero, controls kept low and quiet underneath. */
+  --bg:#13171E; --panel:#1A202A; --panel2:#222B37; --line:#2D3644; --ink:#E9E5DA; --mute:#8B95A4; --sand:#D8C8A0; --accent:#C7B07A;
+  --font:"Jost","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#1E2631,var(--bg));color:var(--ink);font:400 16px/1.5 var(--font);min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;padding:26px 0 16px}
+h1{margin:0;font:300 clamp(24px,4vw,34px)/1.1 var(--font);letter-spacing:.22em;text-transform:uppercase}
+.sub{margin:6px 0 0;color:var(--mute);font-size:14px;letter-spacing:.04em}
+.clock{color:var(--mute);font-size:14px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.clock b{color:var(--ink);font-weight:400}
+.stage{position:relative;margin:0 auto;border-radius:14px;overflow:hidden;background:#0c0f14;box-shadow:0 0 0 1px #2a3240,0 24px 60px rgba(0,0,0,.55)}
+canvas{display:block;touch-action:none;cursor:crosshair}
+.pacer{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(15,19,26,.62);backdrop-filter:blur(6px);padding:8px 16px 8px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.08);pointer-events:none}
+.ring{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--sand);background:rgba(216,200,160,.15);transform:scale(.6)}
+.pacer span{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);min-width:74px}
+.hint{margin:14px 2px 0;color:var(--mute);font-size:15px;min-height:24px}
+.panel{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.grp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;background:transparent;padding:7px 14px;font-size:14px;letter-spacing:.04em;color:var(--mute);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--sand);color:#241f14;font-weight:500}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:7px 14px;font-size:14px;letter-spacing:.04em}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--sand)}
+input[type=range]{accent-color:var(--accent);width:150px}
+@media(max-width:600px){.panel{padding:12px}.seg button{padding:7px 11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- StressMitra light theme (used when embedded in light mode) ---- */
+html[data-theme="light"]{--bg:#EFEAE0;--panel:#FAF7F0;--panel2:#EFEAE0;--line:#D9D1C0;--ink:#2e3440;--mute:#6a7381;--accent:#8d7440;color-scheme:light}
+html[data-theme="light"] body{background:radial-gradient(1200px 600px at 50% -10%,#FFFDF8,var(--bg))}
+html[data-theme="light"] .stage{box-shadow:0 0 0 1px #d6cdb9,0 18px 40px rgba(60,50,30,.22)}
+html[data-theme="light"] .pacer span{color:#E9E5DA}
+html[data-theme="light"] .btn[aria-pressed="true"]{color:#6e5a2c}
+html[data-theme="light"] .seg button{color:#5b6472}
+html[data-theme="light"] .seg button[aria-pressed="true"]{color:#241f14}
+html.embed body{min-height:0;background:transparent}
+html.embed .wrap{padding-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Zen Sand Garden</h1><p class="sub">Rake the sand. Place a stone. Nothing to win, nothing to finish.</p></div>
+    <div class="clock">Time in the garden <b id="clock">00:00</b></div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="Sand garden. Drag to rake the sand. Controls are below the garden."></canvas>
+    <div class="pacer" id="pacer" hidden><div class="ring" id="ring"></div><span id="pacerTxt">Breathe in</span></div>
+  </div>
+  <p class="hint" id="hint" role="status" aria-live="polite"></p>
+
+  <div class="panel">
+    <div class="grp"><span class="lab">Tool</span>
+      <div class="seg" id="tools"><button type="button" data-v="rake" aria-pressed="true">Rake</button><button type="button" data-v="smooth" aria-pressed="false">Smooth</button><button type="button" data-v="stone" aria-pressed="false">Stones</button></div></div>
+    <div class="grp" id="gRake"><span class="lab">Tines</span>
+      <div class="seg" id="tines"><button type="button" data-v="1" aria-pressed="false">1</button><button type="button" data-v="3" aria-pressed="false">3</button><button type="button" data-v="5" aria-pressed="true">5</button><button type="button" data-v="7" aria-pressed="false">7</button></div>
+      <span class="lab" style="margin-left:6px">Pattern</span>
+      <button class="btn" type="button" data-p="lines">Lines</button><button class="btn" type="button" data-p="waves">Waves</button><button class="btn" type="button" data-p="rings">Rings</button><button class="btn" type="button" id="stopBtn" hidden>Stop</button></div>
+    <div class="grp" id="gStone" hidden><span class="lab">Size</span>
+      <div class="seg" id="sizes"><button type="button" data-v="11" aria-pressed="false">Small</button><button type="button" data-v="17" aria-pressed="true">Medium</button><button type="button" data-v="25" aria-pressed="false">Large</button></div>
+      <button class="btn" type="button" id="ripBtn">Ripple around stones</button><button class="btn" type="button" id="rmBtn">Remove all</button></div>
+  </div>
+
+  <div class="panel">
+    <div class="grp"><span class="lab">Light</span><input type="range" id="light" min="0" max="100" value="38" aria-label="Time of day light"></div>
+    <div class="grp"><span class="lab">Sand</span><div class="seg" id="tone"><button type="button" data-v="sand" aria-pressed="true">Warm</button><button type="button" data-v="moon" aria-pressed="false">Moon</button></div></div>
+    <div class="grp"><button class="btn" type="button" id="soundBtn" aria-pressed="false">Sound</button><button class="btn" type="button" id="breathBtn" aria-pressed="false">Breathing guide</button><button class="btn" type="button" id="clearBtn">Smooth all sand</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const GW=520,GH=312,SP=6.5,SG=1.35,N=GW*GH;
+const H=new Float32Array(N),GR=new Float32Array(N);
+const rng=seed=>{let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296};
+{const r=rng(7);for(let i=0;i<N;i++)GR[i]=r()*2-1}
+const PAL={sand:{base:[213,199,169],hi:[246,238,217],sh:[140,124,98]},moon:{base:[148,159,173],hi:[216,226,238],sh:[70,81,98]}};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+/* ---------- state ---------- */
+let tool='rake',tines=5,stoneR=17,tone='sand',lightT=.38,pal=PAL.sand,lx=0,ly=-1,warmHi=PAL.sand.hi,warmSh=PAL.sand.sh;
+let stones=[],auto=null,needDraw=true,dirty=null,mouse=null,lastDir=null,sound=false,pacerOn=false;
+const GAIN=.62;
+
+/* ---------- sand shading ---------- */
+const off=document.createElement('canvas');off.width=GW;off.height=GH;const octx=off.getContext('2d');
+const img=octx.createImageData(GW,GH),D=img.data;
+function setLight(){
+  const a=(200+lightT*140)*Math.PI/180;lx=Math.cos(a);ly=Math.sin(a);
+  const w=Math.abs(lightT-.5)*2;pal=PAL[tone];
+  warmHi=mix(pal.hi,tone==='sand'?[255,206,150]:[190,205,235],w*.45);warmSh=mix(pal.sh,tone==='sand'?[116,88,98]:[60,70,110],w*.4);
+}
+function mark(x0,y0,x1,y1){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(GW,Math.ceil(x1));y1=Math.min(GH,Math.ceil(y1));
+  if(x1<=x0||y1<=y0)return;dirty=dirty?{x0:Math.min(dirty.x0,x0),y0:Math.min(dirty.y0,y0),x1:Math.max(dirty.x1,x1),y1:Math.max(dirty.y1,y1)}:{x0,y0,x1,y1};needDraw=true}
+function shade(x0,y0,x1,y1){
+  x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(GW,x1+1);y1=Math.min(GH,y1+1);
+  const b=pal.base,hi=warmHi,sh=warmSh;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const i=y*GW+x,xl=x>0?i-1:i,xr=x<GW-1?i+1:i,yu=y>0?i-GW:i,yd=y<GH-1?i+GW:i;
+    const gx=(H[xr]-H[xl])*.5,gy=(H[yd]-H[yu])*.5;
+    const s=clamp(.5-GAIN*(gx*lx+gy*ly)+.06*H[i],0,1);let r,g,bl;
+    if(s<.5){const k=s*2;r=sh[0]+(b[0]-sh[0])*k;g=sh[1]+(b[1]-sh[1])*k;bl=sh[2]+(b[2]-sh[2])*k}
+    else{const k=(s-.5)*2;r=b[0]+(hi[0]-b[0])*k;g=b[1]+(hi[1]-b[1])*k;bl=b[2]+(hi[2]-b[2])*k}
+    const n=1+GR[i]*.032,o=i*4;D[o]=r*n;D[o+1]=g*n;D[o+2]=bl*n;D[o+3]=255}
+  octx.putImageData(img,0,0,x0,y0,x1-x0,y1-y0);
+}
+function flush(){if(!dirty)return;shade(dirty.x0,dirty.y0,dirty.x1,dirty.y1);dirty=null}
+
+/* ---------- rake and brush ---------- */
+function stampRake(x,y,dx,dy,m){
+  const nx=-dy,ny=dx,half=m*SP/2+1.5,ext=Math.ceil(half+1.5);
+  const x0=Math.max(0,Math.floor(x-ext)),x1=Math.min(GW-1,Math.ceil(x+ext)),y0=Math.max(0,Math.floor(y-ext)),y1=Math.min(GH-1,Math.ceil(y+ext));
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+    const rx=cx+.5-x,ry=cy+.5-y,al=rx*dx+ry*dy;if(al>1||al<-1)continue;
+    const s=rx*nx+ry*ny,a=Math.abs(s);if(a>half)continue;
+    let v=0;
+    for(let k=0;k<m;k++){const d=(s-(k-(m-1)/2)*SP)/SG;v-=Math.exp(-d*d*.5)}
+    for(let k=-1;k<m;k++){const d=(s-((k+.5)-(m-1)/2)*SP)/(SG*1.5);v+=.5*Math.exp(-d*d*.5)}
+    const w=a<half-2.5?1:(half-a)/2.5,ww=w*w*(3-2*w),i=cy*GW+cx;H[i]+=(v-H[i])*ww;
+  }
+  mark(x-ext,y-ext,x+ext+1,y+ext+1);
+}
+function stampSmooth(x,y){
+  const R=14,x0=Math.max(0,Math.floor(x-R)),x1=Math.min(GW-1,Math.ceil(x+R)),y0=Math.max(0,Math.floor(y-R)),y1=Math.min(GH-1,Math.ceil(y+R));
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const d=Math.hypot(cx+.5-x,cy+.5-y);if(d>R)continue;const f=1-d/R;H[cy*GW+cx]*=1-.3*f*f-.02}
+  mark(x-R,y-R,x+R+1,y+R+1);
+}
+
+/* ---------- patterns ---------- */
+function polyline(pts){let len=0;const cum=[0];for(let i=1;i<pts.length;i++){len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);cum.push(len)}return{pts,cum,len}}
+function patLines(m){const p=m*SP,out=[];let j=0;for(let y=p/2;y<GH+p/2;y+=p,j++){const a=[-6,y],b=[GW+6,y];out.push(polyline(j%2?[b,a]:[a,b]))}return out}
+function patWaves(m){const p=m*SP,out=[];let j=0;for(let y=p/2;y<GH+p;y+=p,j++){const pts=[];for(let x=-6;x<=GW+6;x+=4)pts.push([x,y+9*Math.sin(x/150*6.2832)]);out.push(polyline(j%2?pts.reverse():pts))}return out}
+function patRings(m){const p=m*SP,cx=GW/2,cy=GH/2,mx=Math.hypot(cx,cy)+p,out=[];for(let r=p*.9;r<mx;r+=p){const n=Math.max(24,Math.round(2*Math.PI*r/4)),pts=[];for(let i=0;i<=n;i++){const a=i/n*6.2832+.0;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}out.push(polyline(pts))}return out}
+function stoneRings(){return stones.map(s=>{const R=s.r+3+2*SP,n=Math.max(36,Math.round(2*Math.PI*R/3)),pts=[];for(let i=0;i<=n+2;i++){const a=i/n*6.2832;pts.push([s.x+Math.cos(a)*R,s.y+Math.sin(a)*R])}return polyline(pts)})}
+function at(pl,d){const c=pl.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;c[mid]<=d?lo=mid:hi=mid}
+  const a=pl.pts[lo],b=pl.pts[hi],seg=Math.max(1e-6,c[hi]-c[lo]),t=clamp((d-c[lo])/seg,0,1),ddx=b[0]-a[0],ddy=b[1]-a[1],L=Math.hypot(ddx,ddy)||1;
+  return{x:a[0]+ddx*t,y:a[1]+ddy*t,dx:ddx/L,dy:ddy/L}}
+function runInstant(strokes,m){for(const pl of strokes)for(let d=0;d<=pl.len;d+=.7){const p=at(pl,d);stampRake(p.x,p.y,p.dx,p.dy,m)}}
+function runAuto(strokes,m,speed){auto={strokes,m,speed,s:0,d:0,pause:0,head:null};$('#stopBtn').hidden=false;setHint('The rake works on its own. Touch the sand to take over.')}
+function stopAuto(){auto=null;$('#stopBtn').hidden=true;needDraw=true;defaultHint()}
+function stepAuto(dt){
+  if(!auto)return;if(auto.pause>0){auto.pause-=dt;return}
+  const pl=auto.strokes[auto.s];let d1=auto.d+auto.speed*dt;if(d1>pl.len)d1=pl.len;
+  for(let d=auto.d;d<=d1;d+=.7){const p=at(pl,d);stampRake(p.x,p.y,p.dx,p.dy,auto.m);auto.head=p}
+  auto.d=d1;needDraw=true;
+  if(d1>=pl.len){auto.s++;auto.d=0;auto.pause=.18;auto.head=null;if(auto.s>=auto.strokes.length)stopAuto()}
+}
+
+/* ---------- canvas ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+let cssW=900,cssH=540,dpr=1,k=1,noisePat=null;
+function size(){
+  dpr=Math.min(window.devicePixelRatio||1,2);cssW=Math.min(stage.parentElement.clientWidth,1040);cssH=Math.round(cssW*GH/GW);
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);cv.style.width=cssW+'px';cv.style.height=cssH+'px';stage.style.width=cssW+'px';
+  k=cv.width/GW;needDraw=true;
+}
+(function(){const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d'),r=rng(3);
+  for(let i=0;i<5000;i++){g.fillStyle=r()<.5?'rgba(0,0,0,.09)':'rgba(255,255,255,.09)';g.fillRect(r()*192,r()*192,1,1)}noisePat=ctx.createPattern(c,'repeat')})();
+
+function drawStone(s){
+  const R=rng(s.seed),n=10,pts=[];
+  for(let i=0;i<n;i++){const a=i/n*6.2832,r=s.r*(.84+R()*.26);pts.push([Math.cos(a)*r*1.12,Math.sin(a)*r*.92])}
+  const path=()=>{ctx.beginPath();const m0=[(pts[n-1][0]+pts[0][0])/2,(pts[n-1][1]+pts[0][1])/2];ctx.moveTo(m0[0],m0[1]);
+    for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}ctx.closePath()};
+  ctx.save();ctx.translate(s.x*k,s.y*k);ctx.scale(k,k);
+  const sx=-lx*s.r*.5,sy=-ly*s.r*.5;
+  ctx.save();ctx.shadowColor='rgba(20,14,6,.55)';ctx.shadowBlur=s.r*.9*k;ctx.shadowOffsetX=sx*k;ctx.shadowOffsetY=sy*k;ctx.fillStyle='#000';path();ctx.fill();ctx.restore();
+  const g=ctx.createRadialGradient(lx*s.r*.45,ly*s.r*.45,s.r*.1,0,0,s.r*1.25);
+  g.addColorStop(0,tone==='sand'?'#8E8F8E':'#9AA3AD');g.addColorStop(.55,'#5A5D60');g.addColorStop(1,'#2F3236');
+  ctx.fillStyle=g;path();ctx.fill();ctx.save();path();ctx.clip();
+  for(let i=0;i<46;i++){const a=R()*6.28,d=Math.sqrt(R())*s.r*.95;ctx.fillStyle=R()<.5?'rgba(255,255,255,.13)':'rgba(0,0,0,.18)';ctx.beginPath();ctx.arc(Math.cos(a)*d*1.1,Math.sin(a)*d*.9,.5+R()*1.3,0,6.3);ctx.fill()}
+  ctx.lineWidth=s.r*.16;ctx.strokeStyle='rgba(255,255,255,.16)';ctx.translate(lx*s.r*.06,ly*s.r*.06);path();ctx.stroke();ctx.restore();
+  ctx.restore();
+}
+function drawRakeHead(p,m){
+  const nx=-p.dy,ny=p.dx,w=m*SP/2+3;ctx.save();ctx.lineCap='round';
+  ctx.strokeStyle='rgba(20,12,4,.35)';ctx.lineWidth=5*k;ctx.beginPath();ctx.moveTo((p.x-nx*w+2)*k,(p.y-ny*w+3)*k);ctx.lineTo((p.x+nx*w+2)*k,(p.y+ny*w+3)*k);ctx.stroke();
+  ctx.strokeStyle='#6E5238';ctx.lineWidth=4*k;ctx.beginPath();ctx.moveTo((p.x-nx*w)*k,(p.y-ny*w)*k);ctx.lineTo((p.x+nx*w)*k,(p.y+ny*w)*k);ctx.stroke();
+  ctx.strokeStyle='rgba(255,230,190,.35)';ctx.lineWidth=1.2*k;ctx.beginPath();ctx.moveTo((p.x-nx*w)*k,(p.y-ny*w-1)*k);ctx.lineTo((p.x+nx*w)*k,(p.y+ny*w-1)*k);ctx.stroke();
+  ctx.fillStyle='#3A2A1B';for(let i=0;i<m;i++){const t=(i-(m-1)/2)*SP;ctx.beginPath();ctx.arc((p.x+nx*t)*k,(p.y+ny*t)*k,1.6*k,0,6.3);ctx.fill()}
+  ctx.restore();
+}
+function draw(){
+  flush();
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(off,0,0,GW,GH,0,0,cv.width,cv.height);
+  ctx.fillStyle=noisePat;ctx.fillRect(0,0,cv.width,cv.height);
+  for(const s of stones)drawStone(s);
+  if(auto&&auto.head)drawRakeHead(auto.head,auto.m);
+  if(mouse&&!auto){
+    ctx.save();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.fillStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.3*dpr;
+    if(tool==='rake'){const d=lastDir||{x:1,y:0},nx=-d.y,ny=d.x;for(let i=0;i<tines;i++){const t=(i-(tines-1)/2)*SP;ctx.beginPath();ctx.arc((mouse.x+nx*t)*k,(mouse.y+ny*t)*k,2.2*dpr,0,6.3);ctx.fill();ctx.stroke()}}
+    else if(tool==='smooth'){ctx.beginPath();ctx.arc(mouse.x*k,mouse.y*k,14*k,0,6.3);ctx.stroke()}
+    else{ctx.beginPath();ctx.ellipse(mouse.x*k,mouse.y*k,stoneR*1.1*k,stoneR*.92*k,0,0,6.3);ctx.setLineDash([5*dpr,5*dpr]);ctx.stroke()}
+    ctx.restore()}
+  // soft vignette
+  const g=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(8,10,14,.46)');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+}
+
+/* ---------- input ---------- */
+const cell=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*GW,y:(e.clientY-r.top)/r.height*GH}};
+let drawing=false,last=null,dragStone=null,lastTap={id:-1,t:0},lastT=0;
+const hit=p=>{for(let i=stones.length-1;i>=0;i--){const s=stones[i];if(Math.hypot(p.x-s.x,p.y-s.y)<=s.r*1.05)return i}return -1};
+cv.addEventListener('pointerdown',e=>{
+  if(auto)stopAuto();ensureAudioGate();const p=cell(e);cv.setPointerCapture(e.pointerId);mouse=p;
+  if(tool==='stone'){const i=hit(p);
+    if(i>=0){const now=performance.now();if(lastTap.id===stones[i].seed&&now-lastTap.t<380){stones.splice(i,1);lastTap={id:-1,t:0};needDraw=true;return}lastTap={id:stones[i].seed,t:now};dragStone={i,ox:stones[i].x-p.x,oy:stones[i].y-p.y}}
+    else if(stones.length<9){stones.push({x:p.x,y:p.y,r:stoneR,seed:(Math.random()*1e6)|0});thump();needDraw=true;dragStone={i:stones.length-1,ox:0,oy:0}}
+    else setHint('That is plenty of stones. Double-tap one to remove it.');
+    return}
+  drawing=true;last=p;lastDir=null;lastT=performance.now();
+  if(tool==='smooth')stampSmooth(p.x,p.y);
+});
+cv.addEventListener('pointermove',e=>{
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!evs.length)evs.push(e);
+  for(const ev of evs){const p=cell(ev);mouse=p;needDraw=true;
+    if(dragStone){const s=stones[dragStone.i];if(s){s.x=clamp(p.x+dragStone.ox,0,GW);s.y=clamp(p.y+dragStone.oy,0,GH)}continue}
+    if(!drawing)continue;
+    const dx=p.x-last.x,dy=p.y-last.y,dist=Math.hypot(dx,dy);if(dist<.7)continue;
+    if(tool==='smooth'){for(let d=0;d<dist;d+=1.2)stampSmooth(last.x+dx*d/dist,last.y+dy*d/dist);last=p;continue}
+    const raw={x:dx/dist,y:dy/dist};let d0=lastDir?{x:lastDir.x*.8+raw.x*.2,y:lastDir.y*.8+raw.y*.2}:raw;const L=Math.hypot(d0.x,d0.y)||1;lastDir={x:d0.x/L,y:d0.y/L};
+    for(let d=0;d<dist;d+=.7)stampRake(last.x+dx*d/dist,last.y+dy*d/dist,lastDir.x,lastDir.y,tines);
+    const now=performance.now();rakeSound(dist/Math.max(.001,(now-lastT)/1000));lastT=now;last=p}
+});
+const up=()=>{drawing=false;dragStone=null;last=null;rakeSound(0)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;needDraw=true}});
+
+/* ---------- ui ---------- */
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})}
+function setHint(m){$('#hint').textContent=m}
+function defaultHint(){setHint(tool==='rake'?'Drag across the sand to rake it. Slow, steady strokes make the cleanest lines.':tool==='smooth'?'Brush over the sand to level it again.':'Tap the sand to place a stone. Drag to move it. Double-tap to remove it.')}
+seg('#tools',v=>{tool=v;$('#gRake').hidden=v!=='rake';$('#gStone').hidden=v!=='stone';defaultHint();needDraw=true});
+seg('#tines',v=>{tines=+v;needDraw=true});
+seg('#sizes',v=>{stoneR=+v});
+seg('#tone',v=>{tone=v;setLight();mark(0,0,GW,GH)});
+$('#light').addEventListener('input',e=>{lightT=e.target.value/100;setLight();mark(0,0,GW,GH)});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{ensureAudioGate();const f={lines:patLines,waves:patWaves,rings:patRings}[b.dataset.p];runAuto(f(tines),tines,380)}));
+$('#stopBtn').onclick=stopAuto;
+$('#ripBtn').onclick=()=>{if(!stones.length)return setHint('Place a stone first, then ripple the sand around it.');ensureAudioGate();runAuto(stoneRings(),5,260)};
+$('#rmBtn').onclick=()=>{stones=[];needDraw=true};
+$('#clearBtn').onclick=()=>{if(auto)stopAuto();H.fill(0);mark(0,0,GW,GH);setHint('The sand is smooth again.')};
+$('#breathBtn').onclick=e=>{pacerOn=!pacerOn;e.currentTarget.setAttribute('aria-pressed',pacerOn);$('#pacer').hidden=!pacerOn};
+$('#soundBtn').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-pressed',sound);sound?ensureAudioGate(true):mute()};
+let t0=Date.now();setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+
+/* ---------- audio ---------- */
+let AC=null,wind=null,rakeG=null;
+function ensureAudioGate(force){if(!sound&&!force)return;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
+    const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const mk=()=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;return s};
+    const w=mk(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;wind=AC.createGain();wind.gain.value=0;w.connect(lp);lp.connect(wind);wind.connect(AC.destination);w.start();
+    const r=mk(),bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2300;bp.Q.value=.7;rakeG=AC.createGain();rakeG.gain.value=0;r.connect(bp);bp.connect(rakeG);rakeG.connect(AC.destination);r.start()}catch(e){AC=null}}
+  if(AC){AC.resume&&AC.resume().catch(()=>{});wind&&wind.gain.setTargetAtTime(.05,AC.currentTime,.8)}}
+function mute(){if(AC){wind.gain.setTargetAtTime(0,AC.currentTime,.2);rakeG.gain.setTargetAtTime(0,AC.currentTime,.1)}}
+function rakeSound(speed){if(!AC||!sound||!rakeG)return;rakeG.gain.setTargetAtTime(Math.min(.2,speed*.0007),AC.currentTime,.05)}
+function thump(){if(!AC||!sound)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(130,AC.currentTime);o.frequency.exponentialRampToValueAtTime(60,AC.currentTime+.25);g.gain.setValueAtTime(.22,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.35);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.4)}catch(e){}}
+
+/* ---------- loop ---------- */
+let prev=performance.now(),phaseTxt='';
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  stepAuto(dt);
+  if(needDraw){needDraw=false;draw()}
+  if(pacerOn){const ph=(now/1000)%10,e=u=>u*u*(3-2*u);let sc,txt;if(ph<4){sc=.6+.4*e(ph/4);txt='Breathe in'}else{sc=1-.4*e((ph-4)/6);txt='Breathe out'}
+    $('#ring').style.transform=`scale(${sc.toFixed(3)})`;if(txt!==phaseTxt){phaseTxt=txt;$('#pacerTxt').textContent=txt}}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+function init(){
+  setLight();size();
+  stones=[{x:150,y:150,r:17,seed:11},{x:262,y:196,r:11,seed:42},{x:372,y:112,r:25,seed:77}];
+  runInstant(patLines(5),5);runInstant(stoneRings(),5);
+  mark(0,0,GW,GH);defaultHint();requestAnimationFrame(frame);
+}
+new ResizeObserver(()=>{const w=Math.min(stage.parentElement.clientWidth,1040);if(Math.abs(w-cssW)>1)size()}).observe(document.body);
+init();
+</script>
+<script>
+/* StressMitra embed support: ?embed=1&theme=light|dark, live theme updates and height reporting */
+(function(){
+  var q=new URLSearchParams(location.search),root=document.documentElement;
+  if(q.get('embed')==='1')root.classList.add('embed');
+  function setTheme(t){if(t==='dark'||t==='light')root.setAttribute('data-theme',t)}
+  setTheme(q.get('theme'));
+  addEventListener('message',function(e){if(e.data&&e.data.type==='sm-theme')setTheme(e.data.theme)});
+  function report(){if(parent===window)return;var h=Math.ceil(document.body.getBoundingClientRect().height);parent.postMessage({type:'sm-height',h:h},'*')}
+  if(parent!==window){if(window.ResizeObserver)new ResizeObserver(report).observe(document.body);addEventListener('load',report);setTimeout(report,300)}
+})();
+</script>
+</body>
+</html>
